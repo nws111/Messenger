@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "Новый профиль",
+    "Projects": [
+      {
+        "Path": "MessengerApi\\MessengerApi.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "MessengerDesktop\\MessengerDesktop.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

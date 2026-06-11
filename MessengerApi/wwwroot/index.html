@@ -1,0 +1,194 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мессенджер — Вход</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .card {
+            background: white;
+            padding: 32px;
+            border-radius: 12px;
+            width: 360px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 24px;
+            color: #1a1a1a;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+            input:focus {
+                outline: none;
+                border-color: #4a90e2;
+            }
+
+        button {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 8px;
+        }
+
+        .btn-primary {
+            background: #4a90e2;
+            color: white;
+        }
+
+            .btn-primary:hover {
+                background: #357abd;
+            }
+
+        .btn-secondary {
+            background: #f0f2f5;
+            color: #1a1a1a;
+        }
+
+            .btn-secondary:hover {
+                background: #e0e2e5;
+            }
+
+        .error {
+            color: #e74c3c;
+            font-size: 13px;
+            text-align: center;
+            margin-bottom: 8px;
+            display: none;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #f0f2f5;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 14px;
+            color: #888;
+        }
+
+            .tab.active {
+                color: #4a90e2;
+                border-bottom: 2px solid #4a90e2;
+                margin-bottom: -2px;
+            }
+
+        .form {
+            display: none;
+        }
+
+            .form.active {
+                display: block;
+            }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Мессенджер</h2>
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('login')">Вход</div>
+            <div class="tab" onclick="switchTab('register')">Регистрация</div>
+        </div>
+
+        <div id="form-login" class="form active">
+            <input type="text" id="login-username" placeholder="Имя пользователя">
+            <input type="password" id="login-password" placeholder="Пароль">
+            <div class="error" id="login-error"></div>
+            <button class="btn-primary" onclick="login()">Войти</button>
+        </div>
+
+        <div id="form-register" class="form">
+            <input type="text" id="reg-username" placeholder="Имя пользователя">
+            <input type="email" id="reg-email" placeholder="Email">
+            <input type="password" id="reg-password" placeholder="Пароль">
+            <div class="error" id="reg-error"></div>
+            <button class="btn-primary" onclick="register()">Зарегистрироваться</button>
+        </div>
+    </div>
+
+    <script>function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', (tab === 'login' && i === 0) || (tab === 'register' && i === 1));
+    });
+    document.getElementById('form-login').classList.toggle('active', tab === 'login');
+    document.getElementById('form-register').classList.toggle('active', tab === 'register');
+  }
+
+  async function login() {
+    const username = document.getElementById('login-username').value;
+    const password = document.getElementById('login-password').value;
+    const errorEl = document.getElementById('login-error');
+
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      localStorage.setItem('userId', data.id);
+      localStorage.setItem('username', data.username);
+      window.location.href = '/chat.html';
+    } else {
+      const text = await res.text();
+      errorEl.textContent = text;
+      errorEl.style.display = 'block';
+    }
+  }
+
+  async function register() {
+    const username = document.getElementById('reg-username').value;
+    const email = document.getElementById('reg-email').value;
+    const password = document.getElementById('reg-password').value;
+    const errorEl = document.getElementById('reg-error');
+
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, email, password })
+    });
+
+    if (res.ok) {
+      alert('Регистрация успешна! Теперь войдите.');
+      switchTab('login');
+    } else {
+      const text = await res.text();
+      errorEl.textContent = text;
+      errorEl.style.display = 'block';
+    }
+  }</script>
+</body>
+</html>

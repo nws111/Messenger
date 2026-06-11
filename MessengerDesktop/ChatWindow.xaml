@@ -1,0 +1,121 @@
+﻿<Window x:Class="MessengerDesktop.ChatWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Мессенджер" Height="620" Width="920"
+        WindowStartupLocation="CenterScreen"
+        Closing="Window_Closing"
+        Background="#F0F2F5">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Сайдбар -->
+        <Grid Grid.Column="0" Background="White">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="56"/>
+                <RowDefinition Height="54"/>
+                <RowDefinition Height="50"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Заголовок -->
+            <Border Grid.Row="0" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1">
+                <Grid Margin="16,0">
+                    <TextBlock x:Name="CurrentUserLabel" VerticalAlignment="Center"
+                               FontWeight="Bold" FontSize="15" Foreground="#1A1A1A"/>
+                    <Button Content="Выйти" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Click="LogoutBtn_Click" Background="Transparent" BorderThickness="0"
+                            Foreground="#888" Cursor="Hand" FontSize="12"/>
+                </Grid>
+            </Border>
+
+            <!-- Поиск -->
+            <Border Grid.Row="1" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1" Padding="12,8">
+                <TextBox x:Name="SearchBox" Height="36" FontSize="13"
+                         Padding="10,8" BorderBrush="#DDD" BorderThickness="1"
+                         Foreground="#1A1A1A" TextChanged="SearchBox_TextChanged"/>
+            </Border>
+
+            <!-- Кнопка новой группы -->
+            <Border Grid.Row="2" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1" Padding="12,8">
+                <Button Content="+ Создать группу" Click="NewGroupBtn_Click"
+                        Background="#F0F2F5" BorderThickness="0" Foreground="#1A1A1A"
+                        Height="34" FontSize="13" Cursor="Hand"/>
+            </Border>
+
+            <!-- Список чатов -->
+            <!-- Список чатов -->
+            <ListBox x:Name="ChatsList" Grid.Row="3" BorderThickness="0"
+         FontSize="14" Foreground="#1A1A1A"
+         SelectionChanged="ChatsList_SelectionChanged">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="4,6">
+                            <TextBlock Text="{Binding Name}" FontSize="14"
+                           FontWeight="SemiBold" Foreground="#1A1A1A"/>
+                            <TextBlock Text="{Binding IsGroup, Converter={StaticResource BoolToGroupConverter}}"
+                           FontSize="12" Foreground="#888" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+
+        <!-- Область чата -->
+        <Grid Grid.Column="1" Background="#F0F2F5">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="56"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Заголовок чата -->
+            <Border Grid.Row="0" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1">
+                <TextBlock x:Name="ChatHeader" Margin="20,0" VerticalAlignment="Center"
+                           FontWeight="Bold" FontSize="15" Foreground="#1A1A1A"/>
+            </Border>
+
+            <!-- Сообщения -->
+            <ScrollViewer x:Name="MessagesScroll" Grid.Row="1" Padding="16"
+                          Visibility="Collapsed">
+                <StackPanel x:Name="MessagesPanel"/>
+            </ScrollViewer>
+
+            <!-- Пустое состояние -->
+            <TextBlock x:Name="EmptyState" Grid.Row="1"
+                       Text="Выберите чат или найдите пользователя"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="#888" FontSize="15"/>
+
+            <!-- Поле ввода -->
+            <Border Grid.Row="2" Background="White" BorderBrush="#E0E0E0"
+                    BorderThickness="0,1,0,0" Padding="12"
+                    x:Name="InputArea" Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Content="📎" Width="38" Height="38"
+                            Margin="0,0,8,0" Click="AttachBtn_Click"
+                            Background="Transparent" BorderThickness="1"
+                            BorderBrush="#DDD" Cursor="Hand" FontSize="16"/>
+                    <TextBox Grid.Column="1" x:Name="MessageInput" Height="38"
+                             FontSize="14" Padding="10,8"
+                             BorderBrush="#DDD" BorderThickness="1"
+                             Foreground="#1A1A1A"
+                             KeyDown="MessageInput_KeyDown"/>
+                    <Button Grid.Column="2" Content="Отправить" Height="38"
+                            Width="110" Margin="8,0,0,0"
+                            Click="SendBtn_Click"
+                            Background="#4A90E2" Foreground="White"
+                            BorderThickness="0" Cursor="Hand" FontSize="14"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

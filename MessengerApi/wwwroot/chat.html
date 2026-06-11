@@ -1,0 +1,644 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мессенджер</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            height: 100vh;
+            background: #f0f2f5;
+        }
+
+        #sidebar {
+            width: 280px;
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            #sidebar-header span {
+                font-weight: bold;
+                font-size: 15px;
+            }
+
+        #logout-btn {
+            font-size: 12px;
+            color: #888;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+
+            #logout-btn:hover {
+                color: #e74c3c;
+            }
+
+        #search-area {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e0e0e0;
+            position: relative;
+        }
+
+        #search-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            font-size: 13px;
+            outline: none;
+        }
+
+            #search-input:focus {
+                border-color: #4a90e2;
+            }
+
+        #search-results {
+            position: absolute;
+            left: 12px;
+            right: 12px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            z-index: 10;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .search-result-item {
+            padding: 10px 14px;
+            cursor: pointer;
+            font-size: 14px;
+            border-bottom: 1px solid #f5f5f5;
+        }
+
+            .search-result-item:last-child {
+                border-bottom: none;
+            }
+
+            .search-result-item:hover {
+                background: #f5f7fa;
+            }
+
+        .search-result-name {
+            font-weight: 500;
+        }
+
+        .search-result-hint {
+            font-size: 12px;
+            color: #4a90e2;
+        }
+
+        #new-group-btn {
+            width: calc(100% - 24px);
+            margin: 10px 12px;
+            padding: 9px;
+            background: #f0f2f5;
+            color: #1a1a1a;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+            #new-group-btn:hover {
+                background: #e0e2e5;
+            }
+
+        #chats-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .chat-item {
+            padding: 14px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid #f5f5f5;
+        }
+
+            .chat-item:hover {
+                background: #f5f7fa;
+            }
+
+            .chat-item.active {
+                background: #e8f0fe;
+            }
+
+        .chat-item-name {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .chat-item-type {
+            font-size: 12px;
+            color: #888;
+            margin-top: 2px;
+        }
+
+        #main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #chat-header {
+            padding: 16px 20px;
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        #messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .message {
+            max-width: 60%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+            .message.mine {
+                background: #4a90e2;
+                color: white;
+                align-self: flex-end;
+                border-bottom-right-radius: 4px;
+            }
+
+            .message.theirs {
+                background: white;
+                color: #1a1a1a;
+                align-self: flex-start;
+                border-bottom-left-radius: 4px;
+                box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            }
+
+        .message-sender {
+            font-size: 11px;
+            margin-bottom: 4px;
+            opacity: 0.7;
+        }
+
+        .message-time {
+            font-size: 11px;
+            margin-top: 4px;
+            opacity: 0.6;
+            text-align: right;
+        }
+
+        .message img {
+            max-width: 200px;
+            border-radius: 8px;
+            display: block;
+            margin-top: 6px;
+            cursor: pointer;
+        }
+
+        #input-area {
+            padding: 12px 16px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        #message-input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            font-size: 14px;
+            outline: none;
+        }
+
+            #message-input:focus {
+                border-color: #4a90e2;
+            }
+
+        #send-btn {
+            padding: 10px 20px;
+            background: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+            #send-btn:hover {
+                background: #357abd;
+            }
+
+        #attach-btn {
+            padding: 10px;
+            background: none;
+            border: 1px solid #ddd;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+            width: 40px;
+            height: 40px;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        #empty-state {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #888;
+            font-size: 15px;
+        }
+
+        .modal-bg {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .modal-bg.open {
+                display: flex;
+            }
+
+        .modal {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            width: 340px;
+        }
+
+            .modal h3 {
+                margin-bottom: 16px;
+            }
+
+            .modal input {
+                width: 100%;
+                padding: 10px;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                margin-bottom: 12px;
+                font-size: 14px;
+            }
+
+        .modal-btns {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+            .modal-btns button {
+                flex: 1;
+                padding: 10px;
+                border-radius: 8px;
+                border: none;
+                cursor: pointer;
+                font-size: 14px;
+            }
+
+            .modal-btns .btn-primary {
+                background: #4a90e2;
+                color: white;
+            }
+
+            .modal-btns .btn-cancel {
+                background: #f0f2f5;
+            }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <div id="sidebar-header">
+            <span id="current-user"></span>
+            <button id="logout-btn" onclick="logout()">Выйти</button>
+        </div>
+
+        <div id="search-area">
+            <input type="text" id="search-input" placeholder="Найти пользователя..." oninput="searchUsers(this.value)">
+            <div id="search-results"></div>
+        </div>
+
+        <button id="new-group-btn" onclick="openGroupModal()">+ Создать группу</button>
+        <div id="chats-list"></div>
+    </div>
+
+    <div id="main">
+        <div id="empty-state">Найдите пользователя или выберите чат</div>
+        <div id="chat-view" style="display:none; flex:1; flex-direction:column;">
+            <div id="chat-header"></div>
+            <div id="messages"></div>
+            <div id="input-area">
+                <button id="attach-btn" onclick="document.getElementById('file-input').click()">📎</button>
+                <input type="file" id="file-input" accept="image/*" onchange="uploadFile(this)">
+                <input type="text" id="message-input" placeholder="Сообщение..." onkeydown="if(event.key==='Enter') sendMessage()">
+                <button id="send-btn" onclick="sendMessage()">Отправить</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="group-modal">
+        <div class="modal">
+            <h3>Новая группа</h3>
+            <input type="text" id="group-name" placeholder="Название группы">
+            <div style="position:relative">
+                <input type="text" id="group-member-search" placeholder="Найти участника по имени..." oninput="searchGroupMembers(this.value)" autocomplete="off">
+                <div id="group-member-results" style="display:none; position:absolute; left:0; right:0; background:white; border:1px solid #ddd; border-radius:8px; z-index:200; box-shadow:0 4px 12px rgba(0,0,0,0.1);"></div>
+            </div>
+            <div id="group-members-list" style="display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; min-height:28px;"></div>
+            <div class="modal-btns">
+                <button class="btn-cancel" onclick="closeGroupModal()">Отмена</button>
+                <button class="btn-primary" onclick="createGroup()">Создать</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const userId = parseInt(localStorage.getItem('userId'));
+        const username = localStorage.getItem('username');
+        let currentChatId = null;
+        let connection = null;
+        let pendingAttachmentUrl = null;
+        let searchTimeout = null;
+        let displayedMessageIds = new Set();
+        let groupMemberIds = [];
+
+        if (!userId) window.location.href = '/index.html';
+        document.getElementById('current-user').textContent = username;
+
+        document.addEventListener('click', (e) => {
+            if (!document.getElementById('search-area').contains(e.target))
+                document.getElementById('search-results').style.display = 'none';
+            if (!document.getElementById('group-member-search').parentElement.contains(e.target))
+                document.getElementById('group-member-results').style.display = 'none';
+        });
+
+        async function logout() {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            localStorage.clear();
+            window.location.href = '/index.html';
+        }
+
+        async function searchUsers(query) {
+            clearTimeout(searchTimeout);
+            const resultsEl = document.getElementById('search-results');
+            if (!query.trim()) { resultsEl.style.display = 'none'; return; }
+            searchTimeout = setTimeout(async () => {
+                const res = await fetch(`/api/auth/users/search?query=${encodeURIComponent(query)}`);
+                if (!res.ok) return;
+                const users = await res.json();
+                resultsEl.innerHTML = '';
+                if (users.length === 0) {
+                    resultsEl.innerHTML = '<div class="search-result-item" style="color:#888">Никого не найдено</div>';
+                } else {
+                    users.forEach(u => {
+                        const el = document.createElement('div');
+                        el.className = 'search-result-item';
+                        el.innerHTML = `<div class="search-result-name">${u.username}</div><div class="search-result-hint">Написать сообщение</div>`;
+                        el.onclick = () => openDirectChat(u.id, u.username);
+                        resultsEl.appendChild(el);
+                    });
+                }
+                resultsEl.style.display = 'block';
+            }, 300);
+        }
+
+        async function openDirectChat(otherUserId, otherUsername) {
+            document.getElementById('search-input').value = '';
+            document.getElementById('search-results').style.display = 'none';
+            const res = await fetch(`/api/chats/direct/${otherUserId}`);
+            if (res.ok) {
+                const chat = await res.json();
+                await loadChats();
+                await openChat(chat.id, otherUsername);
+            }
+        }
+
+        async function loadChats() {
+            const res = await fetch('/api/chats');
+            if (!res.ok) { window.location.href = '/index.html'; return; }
+            const chats = await res.json();
+            const list = document.getElementById('chats-list');
+            list.innerHTML = '';
+            chats.forEach(chat => {
+                const el = document.createElement('div');
+                el.className = 'chat-item' + (chat.id === currentChatId ? ' active' : '');
+                el.innerHTML = `<div class="chat-item-name">${chat.name}</div><div class="chat-item-type">${chat.isGroup ? 'Группа' : 'Личный чат'}</div>`;
+                el.onclick = () => openChat(chat.id, chat.name);
+                list.appendChild(el);
+            });
+        }
+
+        async function openChat(chatId, chatName) {
+            currentChatId = chatId;
+            document.getElementById('empty-state').style.display = 'none';
+            const chatView = document.getElementById('chat-view');
+            chatView.style.display = 'flex';
+            document.getElementById('chat-header').textContent = chatName;
+            loadChats();
+            await loadMessages(chatId);
+            await connectSignalR(chatId);
+        }
+
+        async function loadMessages(chatId) {
+            displayedMessageIds = new Set();
+            const res = await fetch(`/api/chats/${chatId}/messages`);
+            const messages = await res.json();
+            const container = document.getElementById('messages');
+            container.innerHTML = '';
+            messages.forEach(m => appendMessage(m));
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function appendMessage(m) {
+            if (displayedMessageIds.has(m.id)) return;
+            displayedMessageIds.add(m.id);
+            const container = document.getElementById('messages');
+            const isMine = m.sender.id === userId;
+            const el = document.createElement('div');
+            el.className = 'message ' + (isMine ? 'mine' : 'theirs');
+            const time = new Date(m.sentAt).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });
+            let content = `<div class="message-sender">${m.sender.username}</div>`;
+            if (m.content) content += `<div>${m.content}</div>`;
+            if (m.attachmentUrl) content += `<img src="${m.attachmentUrl}" onclick="window.open('${m.attachmentUrl}')">`;
+            content += `<div class="message-time">${time}</div>`;
+            el.innerHTML = content;
+            container.appendChild(el);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('message-input');
+            const content = input.value.trim();
+            if (!content && !pendingAttachmentUrl) return;
+            const res = await fetch(`/api/chats/${currentChatId}/messages`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: content || '', attachmentUrl: pendingAttachmentUrl })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                appendMessage({
+                    id: data.id,
+                    content: content || '',
+                    sentAt: data.sentAt,
+                    attachmentUrl: pendingAttachmentUrl,
+                    sender: { id: userId, username: username }
+                });
+                input.value = '';
+                input.placeholder = 'Сообщение...';
+                pendingAttachmentUrl = null;
+            }
+        }
+
+        async function uploadFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const formData = new FormData();
+            formData.append('file', file);
+            const res = await fetch('/api/files/upload', { method: 'POST', body: formData });
+            if (res.ok) {
+                const data = await res.json();
+                pendingAttachmentUrl = data.url;
+                document.getElementById('message-input').placeholder = 'Картинка прикреплена. Отправь или добавь текст...';
+            }
+            input.value = '';
+        }
+
+        async function connectSignalR(chatId) {
+            if (connection) await connection.stop();
+            connection = new signalR.HubConnectionBuilder()
+                .withUrl('/hubs/chat')
+                .withAutomaticReconnect()
+                .build();
+            connection.on('ReceiveMessage', (message) => {
+                const senderId = message.sender?.id ?? message.senderId;
+                if (senderId === userId) return;
+                appendMessage({
+                    id: message.id,
+                    content: message.content,
+                    sentAt: message.sentAt,
+                    attachmentUrl: message.attachmentUrl || null,
+                    sender: { id: senderId, username: message.sender?.username ?? message.username }
+                });
+            });
+            try {
+                await connection.start();
+                await connection.invoke('JoinChat', chatId.toString());
+            } catch (e) {
+                console.error('SignalR error:', e);
+            }
+        }
+
+        function openGroupModal() {
+            groupMemberIds = [];
+            document.getElementById('group-modal').classList.add('open');
+        }
+
+        function closeGroupModal() {
+            document.getElementById('group-modal').classList.remove('open');
+            document.getElementById('group-name').value = '';
+            document.getElementById('group-member-search').value = '';
+            document.getElementById('group-member-results').style.display = 'none';
+            document.getElementById('group-members-list').innerHTML = '';
+            groupMemberIds = [];
+        }
+
+        let groupSearchTimeout = null;
+        function searchGroupMembers(query) {
+            clearTimeout(groupSearchTimeout);
+            const resultsEl = document.getElementById('group-member-results');
+            if (!query.trim()) { resultsEl.style.display = 'none'; return; }
+            groupSearchTimeout = setTimeout(async () => {
+                const res = await fetch(`/api/auth/users/search?query=${encodeURIComponent(query)}`);
+                if (!res.ok) return;
+                const users = await res.json();
+                resultsEl.innerHTML = '';
+                if (users.length === 0) {
+                    resultsEl.innerHTML = '<div class="search-result-item" style="color:#888">Никого не найдено</div>';
+                } else {
+                    users.filter(u => !groupMemberIds.includes(u.id)).forEach(u => {
+                        const el = document.createElement('div');
+                        el.className = 'search-result-item';
+                        el.innerHTML = `<div class="search-result-name">${u.username}</div>`;
+                        el.onclick = () => addGroupMember(u.id, u.username);
+                        resultsEl.appendChild(el);
+                    });
+                }
+                resultsEl.style.display = 'block';
+            }, 300);
+        }
+
+        function addGroupMember(id, name) {
+            if (groupMemberIds.includes(id)) return;
+            groupMemberIds.push(id);
+            const list = document.getElementById('group-members-list');
+            const tag = document.createElement('div');
+            tag.style.cssText = 'background:#e8f0fe; color:#4a90e2; padding:4px 10px; border-radius:20px; font-size:13px; display:flex; align-items:center; gap:6px;';
+            tag.innerHTML = `${name} <span style="cursor:pointer; font-size:15px;" onclick="removeGroupMember(${id}, this)">×</span>`;
+            tag.dataset.userId = id;
+            list.appendChild(tag);
+            document.getElementById('group-member-search').value = '';
+            document.getElementById('group-member-results').style.display = 'none';
+        }
+
+        function removeGroupMember(id, el) {
+            groupMemberIds = groupMemberIds.filter(i => i !== id);
+            el.parentElement.remove();
+        }
+
+        async function createGroup() {
+            const name = document.getElementById('group-name').value.trim();
+            if (!name) { alert('Введи название группы'); return; }
+            if (groupMemberIds.length === 0) { alert('Добавь хотя бы одного участника'); return; }
+            const res = await fetch('/api/chats', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, memberIds: groupMemberIds })
+            });
+            if (res.ok) {
+                closeGroupModal();
+                loadChats();
+            }
+        }
+
+        loadChats();
+    </script>
+</body>
+</html>
